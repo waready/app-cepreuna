@@ -86,7 +86,7 @@
                 </ol>
 
                 <div class="rh-envio">
-                    <div class="flex-1">
+                    <div class="rh-envio-texto">
                         <div class="font-bold">Envía el PDF al WhatsApp <span class="sin-corte">{{ telefono }}</span></div>
                         <div class="text-sm">
                             Se abrirá WhatsApp con un mensaje que ya lleva tu nombre y tu DNI ({{ rh.documento }})
@@ -673,6 +673,26 @@ export default {
     border: 1px solid var(--green-300, #86efac);
     border-radius: 8px;
     padding: 0.8rem 1rem;
+}
+/* Base de 16rem y no 0: con flex-1 el texto se encogia hasta una columna
+   estrecha al lado del boton en vez de dejar que el boton bajara de linea. */
+.rh-envio-texto {
+    flex: 1 1 16rem;
+    min-width: 0;
+}
+@media (max-width: 576px) {
+    .rh-envio {
+        flex-direction: column;
+        align-items: stretch;
+    }
+    /* En columna la base de 16rem se aplicaria a la altura y dejaria un
+       hueco entre el texto y el boton. */
+    .rh-envio-texto {
+        flex: none;
+    }
+    .rh-envio .p-button {
+        justify-content: center;
+    }
 }
 .codigo {
     font-family: monospace;
