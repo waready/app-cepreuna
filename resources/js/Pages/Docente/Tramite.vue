@@ -113,6 +113,40 @@
                 </div>
             </div>
 
+            <!-- Pendientes del particular según la relación del área -->
+            <div v-if="avisos && (avisos.sin_contrato || avisos.sin_informe)" class="aviso aviso-pendiente mb-4">
+                <div class="aviso-cabecera">
+                    <i class="pi pi-exclamation-circle"></i>
+                    <div class="aviso-titulo">Tienes pendientes para el pago de las {{ avisos.periodo }}</div>
+                </div>
+                <ul class="aviso-lista">
+                    <li v-if="avisos.sin_contrato">
+                        <strong>No firmaste tu contrato</strong> de locación de servicios del ciclo 2026-II.
+                        Sin el contrato firmado no se puede tramitar tu pago.
+                    </li>
+                    <li v-if="avisos.sin_informe">
+                        <strong>No presentaste tu informe</strong> de las {{ avisos.periodo }}.
+                        Genéralo abajo, en <em>Informe N° 1</em>; luego imprímelo, fírmalo y entrégalo
+                        en la oficina de administración.
+                    </li>
+                </ul>
+                <div class="aviso-pie">
+                    Según la relación de la oficina al {{ avisos.corte }}. Si ya lo regularizaste, no tomes en cuenta este aviso.
+                </div>
+            </div>
+
+            <!-- El UNAP no gira recibo: se le confirma lo entregado para que no
+                 se quede esperando un aviso de RH que no le corresponde. -->
+            <div v-if="avisos && avisos.unap_informe_recibido" class="aviso aviso-recibido mb-4">
+                <div class="aviso-cabecera">
+                    <i class="pi pi-check-circle"></i>
+                    <div>
+                        <div class="aviso-titulo">Tu informe de las {{ avisos.periodo }} fue recibido</div>
+                        <div class="text-sm">Como docente UNAP no emites recibo por honorarios.</div>
+                    </div>
+                </div>
+            </div>
+
             <div class="grid" v-if="error">
                 <div class="col-12">
                     <Tag class="bg-red-500">{{ error }}</Tag>
@@ -371,10 +405,11 @@ export default {
         errors: Object,
         data: Object,
         rh: Object,
+        avisos: Object,
     },
     setup(props) {
         const title = ref("Trámite");
-        const { data, rh } = toRefs(props);
+        const { data, rh, avisos } = toRefs(props);
         const toast = useToast();
 
         // Recibo por honorarios. El monto va sin ".00": "S/ 2445" se lee y se
@@ -432,8 +467,12 @@ export default {
         };
 
         // Con el aviso del RH los informes abren cerrados; sin él, el primero
-        // abierto, como estaba antes.
-        const abiertos = computed(() => (rh.value ? [] : [0]));
+        // abierto, como estaba antes. A quien le falta el informe se le abre
+        // siempre, porque ahí es donde tiene que generarlo.
+        const abiertos = computed(() => {
+            if (avisos.value?.sin_informe) return [0];
+            return rh.value ? [] : [0];
+        });
 
         // En la cabecera del desplegable: el estado del expediente si ya
         // existe, y si no, el del periodo.
@@ -689,6 +728,50 @@ export default {
     margin: 0.25rem 0 1rem 0;
     padding-left: 1.25rem;
     line-height: 1.7;
+}
+/* Avisos de la relacion de pendientes: rojo lo que falta, verde lo recibido. */
+.aviso {
+    border-radius: 10px;
+    padding: 1rem 1.25rem;
+}
+.aviso-cabecera {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+}
+.aviso-cabecera > i {
+    font-size: 1.5rem;
+    margin-top: 0.1rem;
+}
+.aviso-titulo {
+    font-size: 1.05rem;
+    font-weight: 700;
+}
+.aviso-pendiente {
+    border: 2px solid var(--red-400, #f87171);
+    background: var(--red-50, #fef2f2);
+}
+.aviso-pendiente .aviso-cabecera > i {
+    color: var(--red-600, #dc2626);
+}
+.aviso-lista {
+    margin: 0.6rem 0 0.6rem 0;
+    padding-left: 1.25rem;
+    line-height: 1.6;
+}
+.aviso-lista li + li {
+    margin-top: 0.35rem;
+}
+.aviso-pie {
+    font-size: 0.85rem;
+    color: var(--text-color-secondary);
+}
+.aviso-recibido {
+    border: 2px solid var(--green-400, #4ade80);
+    background: var(--green-50, #f0fdf4);
+}
+.aviso-recibido .aviso-cabecera > i {
+    color: var(--green-600, #16a34a);
 }
 /* Un numero de telefono partido en dos lineas no se puede leer de corrido. */
 .sin-corte {

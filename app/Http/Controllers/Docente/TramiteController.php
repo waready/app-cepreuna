@@ -66,7 +66,47 @@ class TramiteController extends Controller
         return Inertia::render('Docente/Tramite', [
             'data' => $datos,
             'rh' => $this->reciboHonorarios($documento),
+            'avisos' => $this->avisos($documento),
         ]);
+    }
+
+    /**
+     * Lo que la relacion de pendientes del area dice de este docente: si le
+     * falta firmar el contrato o presentar el informe, o, si es UNAP, que su
+     * informe ya fue recibido.
+     *
+     * Como el recibo por honorarios, viene de configuracion y no del backend:
+     * es la foto que manda la oficina a una fecha, no un estado del sistema.
+     */
+    private function avisos(string $documento): ?array
+    {
+        $config = config('avisos_tramite');
+
+        if (! ($config['activo'] ?? false)) {
+            return null;
+        }
+
+        $soloPara = $config['solo_para'] ?? [];
+        if ($soloPara !== [] && ! in_array($documento, $soloPara, true)) {
+            return null;
+        }
+
+        $en = fn (string $lista): bool => in_array($documento, $config['listas'][$lista] ?? [], true);
+
+        $avisos = [
+            'sin_contrato' => $en('sin_contrato'),
+            'sin_informe' => $en('sin_informe'),
+            'unap_informe_recibido' => $en('unap_informe_recibido'),
+        ];
+
+        if (! in_array(true, $avisos, true)) {
+            return null;
+        }
+
+        return $avisos + [
+            'periodo' => $config['periodo'],
+            'corte' => $config['corte'],
+        ];
     }
 
     /**
