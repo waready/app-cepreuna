@@ -33,7 +33,7 @@ return [
     // Hora de Lima. Pasado el plazo el bloque sigue visible, pero avisa que
     // el envio tardio queda bajo responsabilidad del docente.
     'plazo' => '2026-12-02 12:00',
-    'plazo_texto' => 'miércoles 2 de diciembre, hasta las 12:00 del mediodía',
+    'plazo_texto' => 'miércoles 2 de diciembre a las 12:00 del mediodía',
 
     'ruc' => '20145496170',
     'forma_pago' => 'Al contado',

@@ -22,15 +22,29 @@
                     </Tag>
                 </div>
 
-                <p class="rh-plazo" :class="{ vencido: rh.vencido }">
-                    <i class="pi pi-clock mr-2"></i>
-                    <template v-if="!rh.vencido">
-                        Envía tu recibo hasta el <strong>{{ rh.plazo_texto }}</strong>.
-                    </template>
-                    <template v-else>
-                        El plazo venció el {{ rh.plazo_texto }}. Un recibo enviado después queda bajo tu responsabilidad.
-                    </template>
+                <p v-if="rh.nombre" class="rh-saludo">
+                    Estimado(a) <strong>{{ rh.nombre }}</strong>: debes presentar tu Recibo por Honorarios
+                    de las {{ periodoCorto }}.
                 </p>
+
+                <!-- La advertencia va siempre, no solo vencido el plazo: sirve
+                     para que nadie lo deje para el final. -->
+                <div class="rh-plazo" :class="{ vencido: rh.vencido }">
+                    <div>
+                        <i class="pi pi-clock mr-2"></i>
+                        <template v-if="!rh.vencido">
+                            Envía tu recibo hasta el <strong>{{ rh.plazo_texto }}</strong>,
+                            lo antes posible para agilizar el trámite de tu pago.
+                        </template>
+                        <template v-else>
+                            El plazo venció el <strong>{{ rh.plazo_texto }}</strong>.
+                        </template>
+                    </div>
+                    <div class="rh-advertencia">
+                        <i class="pi pi-exclamation-triangle mr-2"></i>
+                        Un recibo enviado después de esa fecha queda bajo responsabilidad del propio docente.
+                    </div>
+                </div>
 
                 <div class="grid">
                     <div class="col-12 md:col-4">
@@ -370,6 +384,13 @@ export default {
             return Number.isInteger(monto) ? String(monto) : monto.toFixed(2);
         });
 
+        // "Semanas 1 al 8 del ciclo ..." -> "semanas 1 al 8 del ciclo ...",
+        // para usarlo a media frase en el saludo.
+        const periodoCorto = computed(() => {
+            const p = rh.value?.periodo ?? "";
+            return p.charAt(0).toLowerCase() + p.slice(1);
+        });
+
         const telefono = computed(() => (rh.value?.whatsapp ?? "")
             .replace(/^51/, "")
             .replace(/(\d{3})(\d{3})(\d{3})/, "$1 $2 $3"));
@@ -570,7 +591,7 @@ export default {
             generar, urlDocumento, comoSeObtiene, textoEstado, claseEstado, resumenHoras,
             elegirArchivo, enviarArchivo, declarar, enPreparacion, claseExpediente, fecha,
             presentado, iconoPaso,
-            montoTexto, telefono, urlWhatsapp, copiar, abiertos, estadoInforme, claseInforme,
+            montoTexto, periodoCorto, telefono, urlWhatsapp, copiar, abiertos, estadoInforme, claseInforme,
         };
     },
     components: { AppLayout },
@@ -608,6 +629,15 @@ export default {
 }
 .rh-plazo.vencido {
     border-left-color: var(--red-600, #dc2626);
+}
+.rh-saludo {
+    margin: 0 0 0.75rem 0;
+}
+.rh-advertencia {
+    margin-top: 0.4rem;
+    color: var(--red-700, #b91c1c);
+    font-weight: 600;
+    font-size: 0.92rem;
 }
 .rh-dato {
     background: #fff;
