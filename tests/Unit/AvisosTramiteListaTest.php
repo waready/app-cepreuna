@@ -38,6 +38,12 @@ class AvisosTramiteListaTest extends TestCase
         $this->assertSame([], array_values(array_intersect($pendientes, $recibo)));
     }
 
+    public function test_el_plazo_para_regularizar_es_una_fecha_valida(): void
+    {
+        $this->assertNotFalse(strtotime((string) config('avisos_tramite.plazo')));
+        $this->assertNotEmpty(config('avisos_tramite.plazo_texto'));
+    }
+
     public function test_el_unap_recibido_no_tiene_pendientes_ni_recibo(): void
     {
         $recibido = $this->lista('unap_informe_recibido');

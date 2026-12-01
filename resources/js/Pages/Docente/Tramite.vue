@@ -130,6 +130,17 @@
                         en la oficina de administración.
                     </li>
                 </ul>
+                <div class="aviso-plazo">
+                    <i class="pi pi-clock mr-2"></i>
+                    <template v-if="!avisos.vencido">
+                        Tienes plazo para regularizarlo hasta el <strong>{{ avisos.plazo_texto }}</strong>.
+                        Después, será de tu entera responsabilidad.
+                    </template>
+                    <template v-else>
+                        El plazo para regularizarlo venció el <strong>{{ avisos.plazo_texto }}</strong>.
+                        Ahora es de tu entera responsabilidad.
+                    </template>
+                </div>
                 <div class="aviso-pie">
                     Según la relación de la oficina al {{ avisos.corte }}. Si ya lo regularizaste, no tomes en cuenta este aviso.
                 </div>
@@ -761,6 +772,13 @@ export default {
 }
 .aviso-lista li + li {
     margin-top: 0.35rem;
+}
+.aviso-plazo {
+    background: #fff;
+    border-left: 4px solid var(--red-500, #ef4444);
+    padding: 0.5rem 0.75rem;
+    margin-bottom: 0.6rem;
+    color: var(--red-800, #991b1b);
 }
 .aviso-pie {
     font-size: 0.85rem;

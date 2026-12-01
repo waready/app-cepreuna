@@ -106,6 +106,8 @@ class TramiteController extends Controller
         return $avisos + [
             'periodo' => $config['periodo'],
             'corte' => $config['corte'],
+            'plazo_texto' => $config['plazo_texto'],
+            'vencido' => now()->greaterThan(Carbon::parse($config['plazo'])),
         ];
     }
 

@@ -27,6 +27,12 @@ return [
     'periodo' => 'semanas 1 al 8',
     'corte' => '1 de diciembre de 2026',
 
+    // Hasta cuando puede regularizar quien tiene pendientes (hora de Lima).
+    // Pasado el plazo el aviso sigue, pero dice que ya es de su entera
+    // responsabilidad.
+    'plazo' => '2026-12-03 23:59',
+    'plazo_texto' => 'jueves 3 de diciembre',
+
     'listas' => require base_path('database/data/avisos_tramite.php'),
 
 ];
