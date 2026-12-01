@@ -7,6 +7,7 @@ use App\Services\TramiteApi;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
 use Inertia\Inertia;
@@ -41,7 +42,7 @@ class TramiteController extends Controller
     {
         $cuenta = Auth::guard('docente')->user();
 
-        return (string) optional($cuenta->docente)->nro_documento;
+        return trim((string) optional($cuenta->docente)->nro_documento);
     }
 
     public function index(): InertiaResponse
@@ -62,7 +63,54 @@ class TramiteController extends Controller
             $datos['error'] = 'No se pudo consultar el estado de tu trámite en este momento. Inténtalo más tarde.';
         }
 
-        return Inertia::render('Docente/Tramite', ['data' => $datos]);
+        return Inertia::render('Docente/Tramite', [
+            'data' => $datos,
+            'rh' => $this->reciboHonorarios($documento),
+        ]);
+    }
+
+    /**
+     * Lo que el docente necesita para emitir su recibo por honorarios, si
+     * administracion lo incluyo en la relacion de pagos vigente.
+     *
+     * Sale de config/rh_docentes.php y no del backend: es una lista puntual
+     * de cada pago, no parte del expediente. Por eso tampoco depende de que el
+     * backend responda: el docente ve su recibo aunque el resto de la pantalla
+     * no cargue.
+     */
+    private function reciboHonorarios(string $documento): ?array
+    {
+        $config = config('rh_docentes');
+
+        if (! ($config['activo'] ?? false)) {
+            return null;
+        }
+
+        $soloPara = $config['solo_para'] ?? [];
+        if ($soloPara !== [] && ! in_array($documento, $soloPara, true)) {
+            return null;
+        }
+
+        $fila = $config['docentes'][$documento] ?? null;
+        if (! $fila) {
+            return null;
+        }
+
+        $docente = optional(Auth::guard('docente')->user())->docente;
+
+        return [
+            'periodo' => $config['periodo'],
+            'documento' => $documento,
+            'nombre' => $docente ? trim("{$docente->paterno} {$docente->materno} {$docente->nombres}") : '',
+            'monto' => $fila['monto'],
+            'concepto' => $fila['concepto'],
+            'ruc' => $config['ruc'],
+            'forma_pago' => $config['forma_pago'],
+            'medio_pago' => $config['medio_pago'],
+            'whatsapp' => $config['whatsapp'],
+            'plazo_texto' => $config['plazo_texto'],
+            'vencido' => now()->greaterThan(Carbon::parse($config['plazo'])),
+        ];
     }
 
     public function armar(int $periodo): RedirectResponse

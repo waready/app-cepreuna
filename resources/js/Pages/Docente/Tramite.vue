@@ -8,6 +8,97 @@
                 </div>
             </div>
 
+            <!-- Emisión de RH: solo quien está en la relación de pagos vigente.
+                 Va primero y fuera de los informes porque es lo urgente. -->
+            <div v-if="rh" class="rh mb-4">
+                <div class="rh-cabecera">
+                    <i class="pi pi-exclamation-triangle rh-icono"></i>
+                    <div class="flex-1">
+                        <div class="rh-titulo">Emisión de Recibo por Honorarios</div>
+                        <div class="text-sm">{{ rh.periodo }}</div>
+                    </div>
+                    <Tag :class="rh.vencido ? 'bg-red-600' : 'bg-orange-500'">
+                        {{ rh.vencido ? "Plazo vencido" : "Urgente" }}
+                    </Tag>
+                </div>
+
+                <p class="rh-plazo" :class="{ vencido: rh.vencido }">
+                    <i class="pi pi-clock mr-2"></i>
+                    <template v-if="!rh.vencido">
+                        Envía tu recibo hasta el <strong>{{ rh.plazo_texto }}</strong>.
+                    </template>
+                    <template v-else>
+                        El plazo venció el {{ rh.plazo_texto }}. Un recibo enviado después queda bajo tu responsabilidad.
+                    </template>
+                </p>
+
+                <div class="grid">
+                    <div class="col-12 md:col-4">
+                        <div class="rh-dato">
+                            <div class="rh-etiqueta">Monto del recibo</div>
+                            <div class="rh-copiable">
+                                <span class="rh-monto">S/ {{ montoTexto }}</span>
+                                <Button
+                                    icon="pi pi-copy"
+                                    class="p-button-text p-button-sm"
+                                    aria-label="Copiar monto"
+                                    @click="copiar(montoTexto, 'Monto')"
+                                />
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-12 md:col-4">
+                        <div class="rh-dato">
+                            <div class="rh-etiqueta">RUC de la UNAP</div>
+                            <div class="rh-copiable">
+                                <span class="rh-ruc">{{ rh.ruc }}</span>
+                                <Button
+                                    icon="pi pi-copy"
+                                    class="p-button-text p-button-sm"
+                                    aria-label="Copiar RUC"
+                                    @click="copiar(rh.ruc, 'RUC')"
+                                />
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-12 md:col-4">
+                        <div class="rh-dato">
+                            <div class="rh-etiqueta">Forma y medio de pago</div>
+                            <div class="rh-pago">{{ rh.forma_pago }} · {{ rh.medio_pago }}</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="rh-etiqueta mt-2">Concepto</div>
+                <div class="rh-concepto">{{ rh.concepto }}</div>
+                <div class="flex align-items-center gap-3 flex-wrap mt-2">
+                    <Button label="Copiar concepto" icon="pi pi-copy" @click="copiar(rh.concepto, 'Concepto')" />
+                    <span class="text-sm text-600">Pégalo completo en SUNAT, sin cortarlo ni cambiarlo.</span>
+                </div>
+
+                <div class="rh-etiqueta mt-4">Cómo emitirlo</div>
+                <ol class="rh-pasos">
+                    <li>Entra a <strong>SUNAT Operaciones en Línea</strong> con tu Clave SOL, <strong>desde una computadora o laptop</strong>.</li>
+                    <li>Emite un <strong>Recibo por Honorarios Electrónico</strong> a la UNAP, con el RUC <strong>{{ rh.ruc }}</strong>.</li>
+                    <li>En la descripción del servicio, pega el <strong>concepto</strong> completo.</li>
+                    <li>Monto: <strong>S/ {{ montoTexto }}</strong>. Forma de pago: <strong>{{ rh.forma_pago }}</strong>. Medio de pago: <strong>{{ rh.medio_pago }}</strong>.</li>
+                    <li>Descarga el <strong>PDF</strong> del recibo y envíalo por WhatsApp con el botón de abajo.</li>
+                </ol>
+
+                <div class="rh-envio">
+                    <div class="flex-1">
+                        <div class="font-bold">Envía el PDF al WhatsApp <span class="sin-corte">{{ telefono }}</span></div>
+                        <div class="text-sm">
+                            Se abrirá WhatsApp con un mensaje que ya lleva tu nombre y tu DNI ({{ rh.documento }})
+                            para que te identifiquen. Adjunta el PDF y envíalo.
+                        </div>
+                    </div>
+                    <a class="p-button p-component p-button-success" :href="urlWhatsapp" target="_blank" rel="noopener">
+                        <i class="pi pi-whatsapp mr-2"></i> Enviar por WhatsApp
+                    </a>
+                </div>
+            </div>
+
             <div class="grid" v-if="error">
                 <div class="col-12">
                     <Tag class="bg-red-500">{{ error }}</Tag>
@@ -20,18 +111,19 @@
                 </div>
             </div>
 
-            <div class="grid" v-else>
-                <div class="col-12" v-for="informe in informes" :key="informe.periodo.id">
-                    <div class="informe">
-                        <div class="flex align-items-center justify-content-between flex-wrap gap-2 mb-3">
+            <!-- Cada informe se pliega: con el aviso del RH arriba, la pantalla
+                 abre con todos cerrados para que lo urgente se vea primero. -->
+            <Accordion v-else :multiple="true" :activeIndex="abiertos" class="informes">
+                <AccordionTab v-for="informe in informes" :key="informe.periodo.id">
+                    <template #header>
+                        <div class="flex align-items-center justify-content-between flex-wrap gap-2 w-full">
                             <div>
-                                <span class="font-bold text-lg">{{ informe.periodo.nombre }}</span>
-                                <span class="text-500 ml-2">{{ informe.periodo.desde }} al {{ informe.periodo.hasta }}</span>
+                                <span>{{ informe.periodo.nombre }}</span>
+                                <span class="text-500 ml-2 font-normal">{{ informe.periodo.desde }} al {{ informe.periodo.hasta }}</span>
                             </div>
-                            <Tag :class="informe.periodo.habilitado ? 'bg-green-600' : 'bg-gray-500'">
-                                {{ informe.periodo.habilitado ? 'Habilitado' : informe.periodo.sin_horas ? 'Sin horas' : 'Aún no habilitado' }}
-                            </Tag>
+                            <Tag :class="claseInforme(informe)">{{ estadoInforme(informe) }}</Tag>
                         </div>
+                    </template>
 
                         <!-- Sin expediente: todavía no se ha generado -->
                         <template v-if="!informe.expediente">
@@ -238,9 +330,8 @@
                                 administración. Cuando las reciban lo verás aquí.
                             </p>
                         </template>
-                    </div>
-                </div>
-            </div>
+                </AccordionTab>
+            </Accordion>
 
             <!-- Oculto: lo abre el botón de cada fila. Un solo campo para toda
                  la tabla, porque solo se sube un documento a la vez. -->
@@ -258,16 +349,83 @@
 <script>
 import AppLayout from "@/Layouts/AppLayout";
 import { Inertia } from "@inertiajs/inertia";
+import { useToast } from "primevue/usetoast";
 import { computed, ref, toRefs } from "vue";
 
 export default {
     props: {
         errors: Object,
         data: Object,
+        rh: Object,
     },
     setup(props) {
         const title = ref("Trámite");
-        const { data } = toRefs(props);
+        const { data, rh } = toRefs(props);
+        const toast = useToast();
+
+        // Recibo por honorarios. El monto va sin ".00": "S/ 2445" se lee y se
+        // escribe en SUNAT igual, y no se confunde con 244,500.
+        const montoTexto = computed(() => {
+            const monto = Number(rh.value?.monto ?? 0);
+            return Number.isInteger(monto) ? String(monto) : monto.toFixed(2);
+        });
+
+        const telefono = computed(() => (rh.value?.whatsapp ?? "")
+            .replace(/^51/, "")
+            .replace(/(\d{3})(\d{3})(\d{3})/, "$1 $2 $3"));
+
+        // El mensaje lleva nombre y DNI para que la oficina sepa de quién es
+        // el PDF sin abrirlo; el archivo lo adjunta el docente.
+        const urlWhatsapp = computed(() => {
+            if (!rh.value) return "#";
+            const lineas = [
+                `Recibo por Honorarios - ${rh.value.periodo}`,
+                rh.value.nombre ? `Docente: ${rh.value.nombre}` : null,
+                `DNI: ${rh.value.documento}`,
+                `Monto: S/ ${montoTexto.value}`,
+                "Adjunto el PDF de mi recibo.",
+            ].filter(Boolean);
+            return `https://wa.me/${rh.value.whatsapp}?text=${encodeURIComponent(lineas.join("\n"))}`;
+        });
+
+        const copiar = async (texto, que) => {
+            try {
+                if (navigator.clipboard && window.isSecureContext) {
+                    await navigator.clipboard.writeText(texto);
+                } else {
+                    // Navegadores viejos o sin HTTPS: el truco del textarea.
+                    const campo = document.createElement("textarea");
+                    campo.value = texto;
+                    campo.setAttribute("readonly", "");
+                    campo.style.position = "fixed";
+                    campo.style.opacity = "0";
+                    document.body.appendChild(campo);
+                    campo.select();
+                    document.execCommand("copy");
+                    document.body.removeChild(campo);
+                }
+                toast.add({ severity: "success", summary: `${que} copiado`, detail: "Ya puedes pegarlo en SUNAT.", life: 2500 });
+            } catch (e) {
+                toast.add({ severity: "warn", summary: "No se pudo copiar", detail: "Selecciona el texto y cópialo a mano.", life: 4000 });
+            }
+        };
+
+        // Con el aviso del RH los informes abren cerrados; sin él, el primero
+        // abierto, como estaba antes.
+        const abiertos = computed(() => (rh.value ? [] : [0]));
+
+        // En la cabecera del desplegable: el estado del expediente si ya
+        // existe, y si no, el del periodo.
+        const estadoInforme = (informe) => {
+            if (informe.expediente) return informe.expediente.estado_texto;
+            if (informe.periodo.habilitado) return "Habilitado";
+            return informe.periodo.sin_horas ? "Sin horas" : "Aún no habilitado";
+        };
+
+        const claseInforme = (informe) => {
+            if (informe.expediente) return claseExpediente(informe.expediente);
+            return informe.periodo.habilitado ? "bg-green-600" : "bg-gray-500";
+        };
 
         // Calculados, no copiados: con un ref la pantalla se quedaba con los
         // datos de la primera carga y no reflejaba ni el recalculo de horas ni
@@ -412,6 +570,7 @@ export default {
             generar, urlDocumento, comoSeObtiene, textoEstado, claseEstado, resumenHoras,
             elegirArchivo, enviarArchivo, declarar, enPreparacion, claseExpediente, fecha,
             presentado, iconoPaso,
+            montoTexto, telefono, urlWhatsapp, copiar, abiertos, estadoInforme, claseInforme,
         };
     },
     components: { AppLayout },
@@ -419,11 +578,101 @@ export default {
 </script>
 
 <style scoped>
-.informe {
+/* Recibo por honorarios: borde naranja de aviso, y los datos que se copian
+   en cajas para que el docente vea de un vistazo qué va en cada campo. */
+.rh {
+    border: 2px solid var(--orange-400, #fb923c);
+    border-radius: 10px;
+    padding: 1.25rem;
+    background: var(--orange-50, #fff7ed);
+}
+.rh-cabecera {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin-bottom: 0.75rem;
+}
+.rh-icono {
+    font-size: 1.6rem;
+    color: var(--orange-500, #f97316);
+}
+.rh-titulo {
+    font-size: 1.15rem;
+    font-weight: 700;
+}
+.rh-plazo {
+    background: #fff;
+    border-left: 4px solid var(--orange-500, #f97316);
+    padding: 0.6rem 0.8rem;
+    margin: 0 0 1rem 0;
+}
+.rh-plazo.vencido {
+    border-left-color: var(--red-600, #dc2626);
+}
+.rh-dato {
+    background: #fff;
     border: 1px solid var(--surface-border);
     border-radius: 8px;
-    padding: 1.25rem;
-    margin-bottom: 1rem;
+    padding: 0.6rem 0.8rem;
+    height: 100%;
+}
+.rh-etiqueta {
+    font-size: 0.8rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--text-color-secondary);
+    margin-bottom: 0.25rem;
+}
+.rh-copiable {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+}
+.rh-monto {
+    font-size: 1.6rem;
+    font-weight: 700;
+    color: var(--green-700, #15803d);
+}
+.rh-ruc {
+    font-size: 1.25rem;
+    font-weight: 700;
+    font-family: monospace;
+}
+.rh-pago {
+    font-weight: 600;
+    padding-top: 0.35rem;
+}
+/* Un clic selecciona el concepto entero, por si el botón de copiar falla. */
+.rh-concepto {
+    background: #fff;
+    border: 1px dashed var(--orange-400, #fb923c);
+    border-radius: 8px;
+    padding: 0.8rem 1rem;
+    font-family: monospace;
+    font-size: 0.9rem;
+    line-height: 1.5;
+    user-select: all;
+}
+.rh-pasos {
+    margin: 0.25rem 0 1rem 0;
+    padding-left: 1.25rem;
+    line-height: 1.7;
+}
+/* Un numero de telefono partido en dos lineas no se puede leer de corrido. */
+.sin-corte {
+    white-space: nowrap;
+}
+.rh-envio {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    flex-wrap: wrap;
+    background: #fff;
+    border: 1px solid var(--green-300, #86efac);
+    border-radius: 8px;
+    padding: 0.8rem 1rem;
 }
 .codigo {
     font-family: monospace;
