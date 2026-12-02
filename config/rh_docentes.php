@@ -26,7 +26,7 @@ return [
 
     // Mientras se prueba, solo lo ven estos DNI. Vaciar la lista para
     // mostrarlo a todos los docentes de database/data/rh_docentes.php.
-    'solo_para' => ['41401954'],
+    'solo_para' => [],
 
     'periodo' => 'Semanas 1 al 8 del ciclo agosto - diciembre 2026-II',
 

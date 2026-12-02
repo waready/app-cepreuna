@@ -29,8 +29,12 @@ class RhDocentesListaTest extends TestCase
     public function test_los_dni_de_prueba_estan_en_la_lista(): void
     {
         $lista = config('rh_docentes.docentes');
+        $soloPara = config('rh_docentes.solo_para');
 
-        foreach (config('rh_docentes.solo_para', []) as $dni) {
+        // Vacia es lo normal fuera de las pruebas: el bloque lo ve toda la lista.
+        $this->assertIsArray($soloPara);
+
+        foreach ($soloPara as $dni) {
             $this->assertArrayHasKey($dni, $lista, "el DNI de prueba {$dni} no esta en la lista");
         }
     }
