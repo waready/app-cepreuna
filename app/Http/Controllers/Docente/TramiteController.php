@@ -103,11 +103,18 @@ class TramiteController extends Controller
             return null;
         }
 
+        $docente = optional(Auth::guard('docente')->user())->docente;
+
         return $avisos + [
             'periodo' => $config['periodo'],
             'corte' => $config['corte'],
             'plazo_texto' => $config['plazo_texto'],
             'vencido' => now()->greaterThan(Carbon::parse($config['plazo'])),
+            'oficina' => $config['oficina'],
+            'horario' => $config['horario'],
+            'whatsapp_consultas' => $config['whatsapp_consultas'],
+            'documento' => $documento,
+            'nombre' => $docente ? trim("{$docente->paterno} {$docente->materno} {$docente->nombres}") : '',
         ];
     }
 

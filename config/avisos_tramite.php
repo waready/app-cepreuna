@@ -30,8 +30,13 @@ return [
     // Hasta cuando puede regularizar quien tiene pendientes (hora de Lima).
     // Pasado el plazo el aviso sigue, pero dice que ya es de su entera
     // responsabilidad.
-    'plazo' => '2026-12-03 23:59',
-    'plazo_texto' => 'jueves 3 de diciembre',
+    'plazo' => '2026-12-03 17:00',
+    'plazo_texto' => 'jueves 3 de diciembre a las 5:00 p. m.',
+
+    // Donde regulariza y a quien consulta.
+    'oficina' => 'Jr. Acora 235 - Puno, oficina 205',
+    'horario' => 'de 9:00 a. m. a 1:00 p. m. y de 3:00 p. m. a 5:00 p. m.',
+    'whatsapp_consultas' => '51927421062',
 
     'listas' => require base_path('database/data/avisos_tramite.php'),
 

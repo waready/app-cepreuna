@@ -132,14 +132,30 @@
                 </ul>
                 <div class="aviso-plazo">
                     <i class="pi pi-clock mr-2"></i>
+                    <!-- La fecha termina en "p. m.": nada de punto detrás, o sale doble. -->
                     <template v-if="!avisos.vencido">
-                        Tienes plazo para regularizarlo hasta el <strong>{{ avisos.plazo_texto }}</strong>.
+                        Tienes plazo hasta el <strong>{{ avisos.plazo_texto }}</strong> para regularizarlo.
                         Después, será de tu entera responsabilidad.
                     </template>
                     <template v-else>
-                        El plazo para regularizarlo venció el <strong>{{ avisos.plazo_texto }}</strong>.
-                        Ahora es de tu entera responsabilidad.
+                        El plazo para regularizarlo venció el <strong>{{ avisos.plazo_texto }}</strong>;
+                        ahora es de tu entera responsabilidad.
                     </template>
+                </div>
+                <div class="aviso-contacto">
+                    <div>
+                        <i class="pi pi-map-marker mr-2"></i>
+                        Acércate a la <strong>oficina de administración</strong>: {{ avisos.oficina }}.
+                    </div>
+                    <div>
+                        <i class="pi pi-clock mr-2"></i>
+                        Atención {{ avisos.horario }}
+                    </div>
+                    <div>
+                        <i class="pi pi-whatsapp mr-2"></i>
+                        Consultas al WhatsApp
+                        <a :href="urlConsultas" target="_blank" rel="noopener" class="sin-corte font-bold">{{ telefonoConsultas }}</a>
+                    </div>
                 </div>
                 <div class="aviso-pie">
                     Según la relación de la oficina al {{ avisos.corte }}. Si ya lo regularizaste, no tomes en cuenta este aviso.
@@ -455,6 +471,29 @@ export default {
             return `https://wa.me/${rh.value.whatsapp}?text=${encodeURIComponent(lineas.join("\n"))}`;
         });
 
+        // WhatsApp de consultas de los avisos: el mensaje ya dice quién
+        // escribe y por qué, como el del recibo.
+        const formatoTelefono = (numero) => (numero ?? "")
+            .replace(/^51/, "")
+            .replace(/(\d{3})(\d{3})(\d{3})/, "$1 $2 $3");
+
+        const telefonoConsultas = computed(() => formatoTelefono(avisos.value?.whatsapp_consultas));
+
+        const urlConsultas = computed(() => {
+            const a = avisos.value;
+            if (!a?.whatsapp_consultas) return "#";
+            const pendientes = [
+                a.sin_contrato ? "el contrato" : null,
+                a.sin_informe ? `el informe de las ${a.periodo}` : null,
+            ].filter(Boolean).join(" y ");
+            const lineas = [
+                `Consulta: tengo pendiente ${pendientes}`,
+                a.nombre ? `Docente: ${a.nombre}` : null,
+                `DNI: ${a.documento}`,
+            ].filter(Boolean);
+            return `https://wa.me/${a.whatsapp_consultas}?text=${encodeURIComponent(lineas.join("\n"))}`;
+        });
+
         const copiar = async (texto, que) => {
             try {
                 if (navigator.clipboard && window.isSecureContext) {
@@ -642,6 +681,7 @@ export default {
             elegirArchivo, enviarArchivo, declarar, enPreparacion, claseExpediente, fecha,
             presentado, iconoPaso,
             montoTexto, periodoCorto, telefono, urlWhatsapp, copiar, abiertos, estadoInforme, claseInforme,
+            telefonoConsultas, urlConsultas,
         };
     },
     components: { AppLayout },
@@ -779,6 +819,17 @@ export default {
     padding: 0.5rem 0.75rem;
     margin-bottom: 0.6rem;
     color: var(--red-800, #991b1b);
+}
+.aviso-contacto {
+    background: #fff;
+    border: 1px solid var(--red-200, #fecaca);
+    border-radius: 8px;
+    padding: 0.6rem 0.8rem;
+    margin-bottom: 0.6rem;
+    line-height: 1.8;
+}
+.aviso-contacto a {
+    color: var(--green-700, #15803d);
 }
 .aviso-pie {
     font-size: 0.85rem;
