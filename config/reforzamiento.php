@@ -87,6 +87,7 @@ return [
                 1 => ['video' => 'https://youtu.be/oeQW95uZ6Y8'],
                 2 => ['video' => 'https://youtu.be/Sod4Mt5aVws'],
                 3 => ['video' => 'https://youtu.be/qUgbivxug7w'],
+                4 => ['video' => 'https://youtu.be/JUGZzlTu2tU'],
             ],
         ],
 

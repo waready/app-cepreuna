@@ -66,6 +66,14 @@ return [
                     'video' => 'https://youtu.be/9NTrJm1OLy0',
                     'pdf' => 'https://drive.google.com/file/d/1YRofcEBYu6PvBCgsMk2dcgaraYfsYPRj/view?usp=sharing',
                 ],
+                // El video de esta semana aun no se sube; va el cuadernillo.
+                7 => [
+                    'pdf' => 'https://drive.google.com/file/d/1R3XJ9CXF4nFG8bzocxmRVu2X-0kxwBlD/view?usp=sharing',
+                ],
+                8 => [
+                    'video' => 'https://youtu.be/cRM0swR2IKU',
+                    'pdf' => 'https://drive.google.com/file/d/1p1LqjsK3JS1N97Q3bCpfNLR13TkeI5qF/view?usp=sharing',
+                ],
             ],
         ],
 
@@ -97,10 +105,13 @@ return [
                     'video' => 'https://youtu.be/OL76eciLpLM',
                     'pdf' => 'https://drive.google.com/file/d/1CGh59s6L3bUQIN9l7D9b1533TddXJ8sG/view?usp=sharing',
                 ],
-                // El cuadernillo de esta semana aun no llega; el panel muestra
-                // el video y marca "Cuadernillo proximamente".
                 7 => [
                     'video' => 'https://youtu.be/-Ind8sv1f3M',
+                    'pdf' => 'https://drive.google.com/file/d/14ozfiRTG3KVpj3c9b1d4rumPOBXlUnpc/view?usp=sharing',
+                ],
+                8 => [
+                    'video' => 'https://youtu.be/Pr_GffKXMrI',
+                    'pdf' => 'https://drive.google.com/file/d/176FT4WEE1YC5S6eJKMfFynAPEMxzZhfW/view?usp=sharing',
                 ],
             ],
         ],
