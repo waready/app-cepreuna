@@ -1,6 +1,6 @@
 "use strict";
 
-const CACHE_NAME = "cepreuna-pwa-v4";
+const CACHE_NAME = "cepreuna-pwa-v5";
 const OFFLINE_URL = "/offline";
 const PRECACHE_URLS = [
     OFFLINE_URL,
@@ -39,13 +39,25 @@ self.addEventListener("message", (event) => {
     }
 });
 
+// 502 y 504: el proxy de la UNA respondió, pero la app detrás no. Para el alumno
+// es lo mismo que estar sin conexión, y la página offline le ofrece la dirección
+// alterna en vez de la página de error del proxy. El 503 no entra: puede ser el
+// modo mantenimiento de Laravel, que sí debe verse.
+const ESTADOS_SIN_SERVIDOR = [502, 504];
+
 async function serveNavigation(event) {
+    let response;
     try {
         const preloadedResponse = await event.preloadResponse;
-        return preloadedResponse || (await fetch(event.request));
+        response = preloadedResponse || (await fetch(event.request));
     } catch (error) {
         return caches.match(OFFLINE_URL);
     }
+
+    if (ESTADOS_SIN_SERVIDOR.includes(response.status)) {
+        return (await caches.match(OFFLINE_URL)) || response;
+    }
+    return response;
 }
 
 async function servePrecachedAsset(request) {

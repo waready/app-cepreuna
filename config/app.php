@@ -56,6 +56,11 @@ return [
 
     'asset_url' => env('ASSET_URL', null),
 
+    // Dirección alterna que ofrece la página sin conexión cuando .edu.pe no
+    // responde (caída de la UNA o del dominio). Vacía la oculta: la copia que
+    // corre en esa misma dirección no debe mandar al alumno a sí misma.
+    'url_alterna' => env('APP_URL_ALTERNA', 'https://app.cepreuna.info'),
+
     'external_image_url' => env('EXTERNALURLIMAGE', env('APP_URL', 'http://localhost')),
 
     /*

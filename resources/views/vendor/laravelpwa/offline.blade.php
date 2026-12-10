@@ -97,6 +97,36 @@
             margin: 0.9rem 0 0;
             font-size: 0.82rem;
         }
+
+        .alterna {
+            margin-top: 1.1rem;
+            padding-top: 1.2rem;
+            border-top: 1px solid #e6ebf0;
+        }
+
+        .alterna p {
+            margin: 0 auto 0.9rem;
+            font-size: 0.9rem;
+        }
+
+        .boton-secundario {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 46px;
+            padding: 0.75rem 1.2rem;
+            color: #c74717;
+            font-weight: 800;
+            text-decoration: none;
+            background: #fff;
+            border: 2px solid #c74717;
+            border-radius: 9px;
+        }
+
+        .boton-secundario:focus-visible {
+            outline: 3px solid rgba(199, 71, 23, 0.26);
+            outline-offset: 3px;
+        }
     </style>
 </head>
 <body>
@@ -107,6 +137,12 @@
         <p>No pudimos llegar a CepreUNA. Revise su conexión a internet y vuelva a intentarlo.</p>
         <button type="button" onclick="retryConnection()">Intentar nuevamente</button>
         <p id="status" role="status" aria-live="polite"></p>
+        @if (config('app.url_alterna'))
+            <div id="alterna" class="alterna" hidden>
+                <p>Si CepreUNA sigue sin responder, use la dirección alterna. Ahí puede ingresar y descargar sus guías; deberá iniciar sesión de nuevo.</p>
+                <a id="alterna-enlace" class="boton-secundario" href="{{ config('app.url_alterna') }}">Entrar por la dirección alterna</a>
+            </div>
+        @endif
     </main>
     <script>
         function retryConnection() {
@@ -116,6 +152,35 @@
         }
 
         window.addEventListener("online", retryConnection, { once: true });
+
+        (() => {
+            const bloque = document.getElementById("alterna");
+            if (!bloque) {
+                return;
+            }
+
+            let destino;
+            try {
+                destino = new URL(@json((string) config('app.url_alterna')));
+            } catch (error) {
+                return;
+            }
+
+            // La vista se renderiza al precachearla, así que la configuración no
+            // basta: la copia de la oficina corre este mismo código en la dirección
+            // alterna, y ahí el botón llevaría al alumno al mismo sitio caído.
+            if (destino.hostname === window.location.hostname) {
+                return;
+            }
+
+            // El service worker sirve esta página en la URL que el alumno pidió:
+            // se conserva su ruta. Abierta directo en /offline, mejor el inicio.
+            const ruta = /^\/offline\/?$/.test(window.location.pathname)
+                ? "/"
+                : window.location.pathname + window.location.search;
+            document.getElementById("alterna-enlace").href = destino.origin + ruta;
+            bloque.hidden = false;
+        })();
     </script>
 </body>
 </html>
