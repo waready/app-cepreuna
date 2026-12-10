@@ -1,6 +1,6 @@
 "use strict";
 
-const CACHE_NAME = "cepreuna-pwa-v5";
+const CACHE_NAME = "cepreuna-pwa-v6";
 const OFFLINE_URL = "/offline";
 const PRECACHE_URLS = [
     OFFLINE_URL,

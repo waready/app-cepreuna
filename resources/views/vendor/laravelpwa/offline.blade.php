@@ -173,12 +173,10 @@
                 return;
             }
 
-            // El service worker sirve esta página en la URL que el alumno pidió:
-            // se conserva su ruta. Abierta directo en /offline, mejor el inicio.
-            const ruta = /^\/offline\/?$/.test(window.location.pathname)
-                ? "/"
-                : window.location.pathname + window.location.search;
-            document.getElementById("alterna-enlace").href = destino.origin + ruta;
+            // Siempre a la raíz, que es el ingreso de estudiantes con Google. La
+            // sesión no pasa a la otra dirección, y conservar la ruta podía dejar
+            // al alumno en /login, que es el ingreso de administrativos.
+            document.getElementById("alterna-enlace").href = destino.origin + "/";
             bloque.hidden = false;
         })();
     </script>
