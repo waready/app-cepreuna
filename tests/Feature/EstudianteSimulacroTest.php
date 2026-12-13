@@ -106,6 +106,84 @@ class EstudianteSimulacroTest extends TestCase
         $this->assertFalse($disponibilidad->habilitado());
     }
 
+    public function test_with_published_results_a_participant_sees_score_and_area_but_no_ranking()
+    {
+        $this->publicar(['11112222' => ['area' => 'Biomédicas', 'puntaje' => 2417.74]]);
+        $this->entrarCon('11112222');
+
+        // Sin inscripcion en el sistema: igual ve su puntaje, no el formulario.
+        $respuesta = $this->get('/estudiantes/simulacro', ['X-Inertia' => 'true'])
+            ->assertOk()->assertJsonPath('component', 'Estudiante/Simulacro')
+            ->assertJsonPath('props.data.resultado.puntaje', 2417.74)
+            ->assertJsonPath('props.data.resultado.area', 'Biomédicas')
+            ->assertJsonPath('props.data.resultado.presento', true);
+
+        $this->assertArrayNotHasKey('puesto', $respuesta->json('props.data.resultado'));
+    }
+
+    public function test_a_participant_without_score_sees_zero()
+    {
+        $this->publicar(['11112222' => ['area' => 'Sociales', 'puntaje' => null]]);
+        $this->entrarCon('11112222');
+
+        $this->get('/estudiantes/simulacro', ['X-Inertia' => 'true'])
+            ->assertOk()->assertJsonPath('props.data.resultado.puntaje', 0)
+            ->assertJsonPath('props.data.resultado.presento', false)
+            ->assertJsonPath('props.data.resultado.area', 'Sociales');
+    }
+
+    public function test_a_registered_student_missing_from_the_results_sees_zero()
+    {
+        $this->publicar([]);
+        $this->registrar(1, 10, 'MI-FICHA');
+
+        $this->get('/estudiantes/simulacro', ['X-Inertia' => 'true'])
+            ->assertOk()->assertJsonPath('props.data.resultado.puntaje', 0)
+            ->assertJsonPath('props.data.resultado.presento', false);
+    }
+
+    public function test_results_keep_the_menu_visible_after_the_simulacro_is_closed()
+    {
+        $this->publicar(['11112222' => ['area' => 'Sociales', 'puntaje' => 900.5]]);
+        $estudiante = $this->entrarCon('11112222');
+
+        $this->assertFalse(app(SimulacroDisponibilidad::class)->habilitado());
+        $this->assertTrue(app(\App\Support\SimulacroResultados::class)->alcanza($estudiante));
+
+        config(['simulacro_resultados.activo' => false]);
+        $this->assertFalse(app(\App\Support\SimulacroResultados::class)->alcanza($estudiante));
+    }
+
+    public function test_unpublished_results_keep_the_registration_page()
+    {
+        config(['simulacro_resultados.activo' => false]);
+        $this->registrar(1, 10, 'MI-FICHA');
+
+        $respuesta = $this->get('/estudiantes/simulacro', ['X-Inertia' => 'true'])
+            ->assertOk()->assertJsonPath('props.data.url_ficha', route('estudiantes.simulacro.ficha'));
+
+        $this->assertArrayNotHasKey('resultado', $respuesta->json('props.data'));
+    }
+
+    private function publicar(array $resultados): void
+    {
+        config([
+            'simulacro_resultados.activo' => true,
+            'simulacro_resultados.periodos_id' => 10,
+            'simulacro_resultados.resultados' => $resultados,
+        ]);
+    }
+
+    private function entrarCon(string $dni): Estudiante
+    {
+        $estudiante = new Estudiante();
+        $estudiante->id = 1;
+        $estudiante->nro_documento = $dni;
+        $this->actingAs($estudiante, 'estudiante');
+
+        return $estudiante;
+    }
+
     private function registrar(int $estudiante, int $periodo, string $codigo): void
     {
         DB::table('inscripcion_simulacros')->insert([

@@ -12,6 +12,7 @@ use App\Models\User;
 use App\Support\DocentePreguntasDemoAccess;
 use App\Support\MediaUrl;
 use App\Support\SimulacroDisponibilidad;
+use App\Support\SimulacroResultados;
 
 class HandleInertiaRequests extends Middleware
 {
@@ -101,8 +102,11 @@ class HandleInertiaRequests extends Middleware
             'response' => $request->session()->get('response'),
             'usuario' => $data,
             'features' => [
+                // Con resultados publicados el menu sigue para quien rindio o se
+                // inscribio, aunque administracion cierre el simulacro.
                 'simulacro_habilitado' => Auth::guard('estudiante')->check()
-                    && app(SimulacroDisponibilidad::class)->habilitado(),
+                    && (app(SimulacroDisponibilidad::class)->habilitado()
+                        || app(SimulacroResultados::class)->alcanza(Auth::guard('estudiante')->user())),
                 'docente_preguntas_demo' => app(DocentePreguntasDemoAccess::class)
                     ->permite(Auth::guard('docente')->user()),
             ],

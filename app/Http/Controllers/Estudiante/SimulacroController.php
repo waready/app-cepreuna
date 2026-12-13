@@ -4,7 +4,9 @@ namespace App\Http\Controllers\Estudiante;
 
 use App\Http\Controllers\Controller;
 use App\Models\Periodo;
+use App\Support\SimulacroResultados;
 use Carbon\Carbon;
+use Throwable;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -19,6 +21,30 @@ class SimulacroController extends Controller
         $periodo = Periodo::actual();
         abort_unless($periodo, 404, 'No hay un ciclo activo.');
         $inscripcion = $this->inscripcion((int) $periodo->id);
+
+        // Con resultados publicados se muestra el puntaje a quien figura en la
+        // lista o estaba inscrito, aunque no tenga inscripcion en el sistema:
+        // mandarlo al formulario despues del examen no tiene sentido.
+        $resultados = app(SimulacroResultados::class);
+        if ($resultados->publicados((int) $periodo->id)) {
+            $estudiante = Auth::guard('estudiante')->user();
+            $fila = $resultados->buscar(optional($estudiante)->nro_documento);
+
+            if ($fila || $inscripcion) {
+                return Inertia::render('Estudiante/Simulacro', ['data' => [
+                    'ciclo' => $periodo->codigo ?: $periodo->nombre,
+                    'titulo' => config('simulacro_resultados.proceso'),
+                    'monto' => $inscripcion ? number_format((float) $inscripcion->monto, 2, '.', '') : null,
+                    'resultado' => [
+                        'area' => $fila['area'] ?? $this->areaMatricula((int) $periodo->id),
+                        // Sin puntaje en la lista, o sin figurar en ella: no se presento.
+                        'puntaje' => $fila['puntaje'] ?? 0,
+                        'presento' => ($fila['puntaje'] ?? null) !== null,
+                        'maximo' => (int) config('simulacro_resultados.maximo'),
+                    ],
+                ]]);
+            }
+        }
 
         if (! $inscripcion) {
             $url = trim((string) config('services.simulacro.formulario_url'));
@@ -67,6 +93,28 @@ class SimulacroController extends Controller
             'Content-Disposition' => ($request->boolean('descargar') ? 'attachment' : 'inline').'; filename="'.$nombre.'"',
             'Cache-Control' => 'private, no-store, max-age=0',
         ]);
+    }
+
+    /**
+     * El area de la matricula vigente, para el inscrito que no figura en la
+     * lista de resultados. En 2026-II la matricula vigente es estado '1'.
+     */
+    private function areaMatricula(int $periodoId): ?string
+    {
+        try {
+            $area = DB::table('matriculas as m')
+                ->join('grupo_aulas as ga', 'ga.id', '=', 'm.grupo_aulas_id')
+                ->join('areas as a', 'a.id', '=', 'ga.areas_id')
+                ->where('m.estudiantes_id', Auth::guard('estudiante')->id())
+                ->where('m.periodos_id', $periodoId)
+                ->where('m.estado', '1')
+                ->latest('m.id')
+                ->value('a.denominacion');
+        } catch (Throwable $e) {
+            return null;
+        }
+
+        return $area ? mb_convert_case(mb_strtolower($area), MB_CASE_TITLE) : null;
     }
 
     private function inscripcion(int $periodoId): ?object
