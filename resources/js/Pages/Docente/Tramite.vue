@@ -8,111 +8,6 @@
                 </div>
             </div>
 
-            <!-- Emisión de RH: solo quien está en la relación de pagos vigente.
-                 Va primero y fuera de los informes porque es lo urgente. -->
-            <div v-if="rh" class="rh mb-4">
-                <div class="rh-cabecera">
-                    <i class="pi pi-exclamation-triangle rh-icono"></i>
-                    <div class="flex-1">
-                        <div class="rh-titulo">Emisión de Recibo por Honorarios</div>
-                        <div class="text-sm">{{ rh.periodo }}</div>
-                    </div>
-                    <Tag :class="rh.vencido ? 'bg-red-600' : 'bg-orange-500'">
-                        {{ rh.vencido ? "Plazo vencido" : "Urgente" }}
-                    </Tag>
-                </div>
-
-                <p v-if="rh.nombre" class="rh-saludo">
-                    Estimado(a) <strong>{{ rh.nombre }}</strong>: debes presentar tu Recibo por Honorarios
-                    de las {{ periodoCorto }}.
-                </p>
-
-                <!-- La advertencia va siempre, no solo vencido el plazo: sirve
-                     para que nadie lo deje para el final. -->
-                <div class="rh-plazo" :class="{ vencido: rh.vencido }">
-                    <div>
-                        <i class="pi pi-clock mr-2"></i>
-                        <template v-if="!rh.vencido">
-                            Envía tu recibo hasta el <strong>{{ rh.plazo_texto }}</strong>,
-                            lo antes posible para agilizar el trámite de tu pago.
-                        </template>
-                        <template v-else>
-                            El plazo venció el <strong>{{ rh.plazo_texto }}</strong>.
-                        </template>
-                    </div>
-                    <div class="rh-advertencia">
-                        <i class="pi pi-exclamation-triangle mr-2"></i>
-                        Un recibo enviado después de esa fecha queda bajo responsabilidad del propio docente.
-                    </div>
-                </div>
-
-                <div class="grid">
-                    <div class="col-12 md:col-4">
-                        <div class="rh-dato">
-                            <div class="rh-etiqueta">Monto del recibo</div>
-                            <div class="rh-copiable">
-                                <span class="rh-monto">S/ {{ montoTexto }}</span>
-                                <Button
-                                    icon="pi pi-copy"
-                                    class="p-button-text p-button-sm"
-                                    aria-label="Copiar monto"
-                                    @click="copiar(montoTexto, 'Monto')"
-                                />
-                            </div>
-                        </div>
-                    </div>
-                    <div class="col-12 md:col-4">
-                        <div class="rh-dato">
-                            <div class="rh-etiqueta">RUC de la UNAP</div>
-                            <div class="rh-copiable">
-                                <span class="rh-ruc">{{ rh.ruc }}</span>
-                                <Button
-                                    icon="pi pi-copy"
-                                    class="p-button-text p-button-sm"
-                                    aria-label="Copiar RUC"
-                                    @click="copiar(rh.ruc, 'RUC')"
-                                />
-                            </div>
-                        </div>
-                    </div>
-                    <div class="col-12 md:col-4">
-                        <div class="rh-dato">
-                            <div class="rh-etiqueta">Forma y medio de pago</div>
-                            <div class="rh-pago">{{ rh.forma_pago }} · {{ rh.medio_pago }}</div>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="rh-etiqueta mt-2">Concepto</div>
-                <div class="rh-concepto">{{ rh.concepto }}</div>
-                <div class="flex align-items-center gap-3 flex-wrap mt-2">
-                    <Button label="Copiar concepto" icon="pi pi-copy" @click="copiar(rh.concepto, 'Concepto')" />
-                    <span class="text-sm text-600">Pégalo completo en SUNAT, sin cortarlo ni cambiarlo.</span>
-                </div>
-
-                <div class="rh-etiqueta mt-4">Cómo emitirlo</div>
-                <ol class="rh-pasos">
-                    <li>Entra a <strong>SUNAT Operaciones en Línea</strong> con tu Clave SOL, <strong>desde una computadora o laptop</strong>.</li>
-                    <li>Emite un <strong>Recibo por Honorarios Electrónico</strong> a la UNAP, con el RUC <strong>{{ rh.ruc }}</strong>.</li>
-                    <li>En la descripción del servicio, pega el <strong>concepto</strong> completo.</li>
-                    <li>Monto: <strong>S/ {{ montoTexto }}</strong>. Forma de pago: <strong>{{ rh.forma_pago }}</strong>. Medio de pago: <strong>{{ rh.medio_pago }}</strong>.</li>
-                    <li>Descarga el <strong>PDF</strong> del recibo y envíalo por WhatsApp con el botón de abajo.</li>
-                </ol>
-
-                <div class="rh-envio">
-                    <div class="rh-envio-texto">
-                        <div class="font-bold">Envía el PDF al WhatsApp <span class="sin-corte">{{ telefono }}</span></div>
-                        <div class="text-sm">
-                            Se abrirá WhatsApp con un mensaje que ya lleva tu nombre y tu DNI ({{ rh.documento }})
-                            para que te identifiquen. Adjunta el PDF y envíalo.
-                        </div>
-                    </div>
-                    <a class="p-button p-component p-button-success" :href="urlWhatsapp" target="_blank" rel="noopener">
-                        <i class="pi pi-whatsapp mr-2"></i> Enviar por WhatsApp
-                    </a>
-                </div>
-            </div>
-
             <!-- Pendientes del particular según la relación del área -->
             <div v-if="avisos && (avisos.sin_contrato || avisos.sin_informe)" class="aviso aviso-pendiente mb-4">
                 <div class="aviso-cabecera">
@@ -186,12 +81,22 @@
                 </div>
             </div>
 
-            <!-- Cada informe se pliega: con el aviso del RH arriba, la pantalla
-                 abre con todos cerrados para que lo urgente se vea primero. -->
-            <Accordion v-else :multiple="true" :activeIndex="abiertos" class="informes">
-                <AccordionTab v-for="informe in informes" :key="informe.periodo.id">
+            <!-- Orden: el informe actual arriba y abierto, luego el recibo por
+                 honorarios del anterior (plegado) y despues los informes anteriores. -->
+            <Accordion v-if="paneles.length" :multiple="true" :activeIndex="abiertos" class="informes">
+                <AccordionTab v-for="informe in paneles" :key="informe.__rh ? 'rh' : informe.periodo.id">
                     <template #header>
-                        <div class="flex align-items-center justify-content-between flex-wrap gap-2 w-full">
+                        <div v-if="informe.__rh" class="flex align-items-center justify-content-between flex-wrap gap-2 w-full">
+                            <div>
+                                <i class="pi pi-exclamation-triangle rh-icono-tab mr-2"></i>
+                                <span>Emisión de Recibo por Honorarios</span>
+                                <span class="text-500 ml-2 font-normal">{{ rh.periodo }}</span>
+                            </div>
+                            <Tag :class="rh.vencido ? 'bg-red-600' : 'bg-orange-500'">
+                                {{ rh.vencido ? "Plazo vencido" : "Urgente" }}
+                            </Tag>
+                        </div>
+                        <div v-else class="flex align-items-center justify-content-between flex-wrap gap-2 w-full">
                             <div>
                                 <span>{{ informe.periodo.nombre }}</span>
                                 <span class="text-500 ml-2 font-normal">{{ informe.periodo.desde }} al {{ informe.periodo.hasta }}</span>
@@ -200,8 +105,104 @@
                         </div>
                     </template>
 
+                        <!-- Recibo por honorarios del informe anterior: plegado entre el informe
+                             actual y el anterior, para que no se confunda con el que se esta
+                             generando. -->
+                        <template v-if="informe.__rh">
+                            <div class="rh">
+                                <p v-if="rh.nombre" class="rh-saludo">
+                                    Estimado(a) <strong>{{ rh.nombre }}</strong>: debes presentar tu Recibo por Honorarios
+                                    de las {{ periodoCorto }}.
+                                </p>
+
+                                <!-- La advertencia va siempre, no solo vencido el plazo: sirve
+                                     para que nadie lo deje para el final. -->
+                                <div class="rh-plazo" :class="{ vencido: rh.vencido }">
+                                    <div>
+                                        <i class="pi pi-clock mr-2"></i>
+                                        <template v-if="!rh.vencido">
+                                            Envía tu recibo hasta el <strong>{{ rh.plazo_texto }}</strong>,
+                                            lo antes posible para agilizar el trámite de tu pago.
+                                        </template>
+                                        <template v-else>
+                                            El plazo venció el <strong>{{ rh.plazo_texto }}</strong>.
+                                        </template>
+                                    </div>
+                                    <div class="rh-advertencia">
+                                        <i class="pi pi-exclamation-triangle mr-2"></i>
+                                        Un recibo enviado después de esa fecha queda bajo responsabilidad del propio docente.
+                                    </div>
+                                </div>
+
+                                <div class="grid">
+                                    <div class="col-12 md:col-4">
+                                        <div class="rh-dato">
+                                            <div class="rh-etiqueta">Monto del recibo</div>
+                                            <div class="rh-copiable">
+                                                <span class="rh-monto">S/ {{ montoTexto }}</span>
+                                                <Button
+                                                    icon="pi pi-copy"
+                                                    class="p-button-text p-button-sm"
+                                                    aria-label="Copiar monto"
+                                                    @click="copiar(montoTexto, 'Monto')"
+                                                />
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="col-12 md:col-4">
+                                        <div class="rh-dato">
+                                            <div class="rh-etiqueta">RUC de la UNAP</div>
+                                            <div class="rh-copiable">
+                                                <span class="rh-ruc">{{ rh.ruc }}</span>
+                                                <Button
+                                                    icon="pi pi-copy"
+                                                    class="p-button-text p-button-sm"
+                                                    aria-label="Copiar RUC"
+                                                    @click="copiar(rh.ruc, 'RUC')"
+                                                />
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="col-12 md:col-4">
+                                        <div class="rh-dato">
+                                            <div class="rh-etiqueta">Forma y medio de pago</div>
+                                            <div class="rh-pago">{{ rh.forma_pago }} · {{ rh.medio_pago }}</div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="rh-etiqueta mt-2">Concepto</div>
+                                <div class="rh-concepto">{{ rh.concepto }}</div>
+                                <div class="flex align-items-center gap-3 flex-wrap mt-2">
+                                    <Button label="Copiar concepto" icon="pi pi-copy" @click="copiar(rh.concepto, 'Concepto')" />
+                                    <span class="text-sm text-600">Pégalo completo en SUNAT, sin cortarlo ni cambiarlo.</span>
+                                </div>
+
+                                <div class="rh-etiqueta mt-4">Cómo emitirlo</div>
+                                <ol class="rh-pasos">
+                                    <li>Entra a <strong>SUNAT Operaciones en Línea</strong> con tu Clave SOL, <strong>desde una computadora o laptop</strong>.</li>
+                                    <li>Emite un <strong>Recibo por Honorarios Electrónico</strong> a la UNAP, con el RUC <strong>{{ rh.ruc }}</strong>.</li>
+                                    <li>En la descripción del servicio, pega el <strong>concepto</strong> completo.</li>
+                                    <li>Monto: <strong>S/ {{ montoTexto }}</strong>. Forma de pago: <strong>{{ rh.forma_pago }}</strong>. Medio de pago: <strong>{{ rh.medio_pago }}</strong>.</li>
+                                    <li>Descarga el <strong>PDF</strong> del recibo y envíalo por WhatsApp con el botón de abajo.</li>
+                                </ol>
+
+                                <div class="rh-envio">
+                                    <div class="rh-envio-texto">
+                                        <div class="font-bold">Envía el PDF al WhatsApp <span class="sin-corte">{{ telefono }}</span></div>
+                                        <div class="text-sm">
+                                            Se abrirá WhatsApp con un mensaje que ya lleva tu nombre y tu DNI ({{ rh.documento }})
+                                            para que te identifiquen. Adjunta el PDF y envíalo.
+                                        </div>
+                                    </div>
+                                    <a class="p-button p-component p-button-success" :href="urlWhatsapp" target="_blank" rel="noopener">
+                                        <i class="pi pi-whatsapp mr-2"></i> Enviar por WhatsApp
+                                    </a>
+                                </div>
+                            </div>
+                        </template>
                         <!-- Sin expediente: todavía no se ha generado -->
-                        <template v-if="!informe.expediente">
+                        <template v-else-if="!informe.expediente">
                             <!-- El backend avisa por qué no se puede generar (p. ej. sin horas en el periodo). -->
                             <p v-if="informe.periodo.aviso" class="text-600 mb-3">
                                 {{ informe.periodo.aviso }}
@@ -516,12 +517,39 @@ export default {
             }
         };
 
-        // Con el aviso del RH los informes abren cerrados; sin él, el primero
-        // abierto, como estaba antes. A quien le falta el informe se le abre
-        // siempre, porque ahí es donde tiene que generarlo.
+        // Orden de los desplegables, pedido por el área el 22/12/2026 para que
+        // no se confunda qué informe toca: primero el informe actual (el último
+        // habilitado o ya generado), luego el recibo por honorarios del
+        // anterior y al final los informes anteriores, del más reciente al
+        // más antiguo.
+        const informeActual = computed(() => {
+            const lista = informes.value;
+            for (let i = lista.length - 1; i >= 0; i--) {
+                if (lista[i].periodo.habilitado || lista[i].expediente) return lista[i];
+            }
+            return lista[lista.length - 1] ?? null;
+        });
+
+        const paneles = computed(() => {
+            const actual = informeActual.value;
+            const anteriores = informes.value.filter((i) => i !== actual).reverse();
+            return [
+                ...(actual ? [actual] : []),
+                ...(rh.value ? [{ __rh: true }] : []),
+                ...anteriores,
+            ];
+        });
+
+        // Abre el informe actual; el recibo va plegado. A quien le falta el
+        // informe 1 (aviso de pendientes) se le abre también ese, porque ahí
+        // es donde tiene que generarlo.
         const abiertos = computed(() => {
-            if (avisos.value?.sin_informe) return [0];
-            return rh.value ? [] : [0];
+            const abiertos = informeActual.value ? [0] : [];
+            if (avisos.value?.sin_informe && informes.value.length) {
+                const i = paneles.value.indexOf(informes.value[0]);
+                if (i > 0) abiertos.push(i);
+            }
+            return abiertos;
         });
 
         // En la cabecera del desplegable: el estado del expediente si ya
@@ -680,7 +708,7 @@ export default {
             generar, urlDocumento, comoSeObtiene, textoEstado, claseEstado, resumenHoras,
             elegirArchivo, enviarArchivo, declarar, enPreparacion, claseExpediente, fecha,
             presentado, iconoPaso,
-            montoTexto, periodoCorto, telefono, urlWhatsapp, copiar, abiertos, estadoInforme, claseInforme,
+            montoTexto, periodoCorto, telefono, urlWhatsapp, copiar, abiertos, paneles, estadoInforme, claseInforme,
             telefonoConsultas, urlConsultas,
         };
     },
@@ -705,6 +733,9 @@ export default {
 }
 .rh-icono {
     font-size: 1.6rem;
+    color: var(--orange-500, #f97316);
+}
+.rh-icono-tab {
     color: var(--orange-500, #f97316);
 }
 .rh-titulo {
