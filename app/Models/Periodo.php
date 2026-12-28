@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Schema;
 
 class Periodo extends Model
 {
@@ -24,9 +25,23 @@ class Periodo extends Model
 
     public static function actual()
     {
+        if (Schema::hasColumn((new static())->getTable(), 'es_actual')) {
+            return static::query()->where('es_actual', true)->first();
+        }
+
         return static::query()
             ->activo()
             ->orderByDesc((new static())->qualifyColumn('id'))
             ->first();
+    }
+
+    public function esIntensivoVirtual(): bool
+    {
+        return $this->codigo === '2027-INTENSIVO';
+    }
+
+    public function numerosCuota(): array
+    {
+        return $this->esIntensivoVirtual() ? [0, 1, 2] : [0, 1, 2, 3, 4];
     }
 }

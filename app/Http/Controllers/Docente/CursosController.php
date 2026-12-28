@@ -163,6 +163,7 @@ class CursosController extends Controller
             $temariosPorDetalle = DB::table('temarios')
                 ->select('path', 'id', 'curricula_detalles_id')
                 ->where('periodos_id', $periodo->id)
+                ->when($periodo->esIntensivoVirtual(), fn ($q) => $q->whereBetween('semana', [1, \App\Services\CalendarioIntensivo::SEMANAS]))
                 ->whereIn('curricula_detalles_id', $curriculaDetalles->pluck('id')->all())
                 ->get()
                 ->keyBy('curricula_detalles_id');
@@ -302,6 +303,7 @@ class CursosController extends Controller
             ->where('cu.semana', $request->semana)
             ->where('cu.tipo', '1')
             ->where('cu.periodos_id', $periodo->id)
+            ->when($periodo->esIntensivoVirtual(), fn ($q) => $q->whereBetween('cu.semana', [1, \App\Services\CalendarioIntensivo::SEMANAS]))
             ->where('cd.cursos_id', $request->curso)
             ->where('cur.areas_id', $request->area)
             ->orderBy('cur.id', 'asc')
@@ -431,12 +433,16 @@ class CursosController extends Controller
 
         $date = new \DateTime($request->fecha);
         $fechaFormat = $date->format('Y-m-d');
+        $semana = $periodo->esIntensivoVirtual() ? \App\Services\CalendarioIntensivo::semana($date) : null;
         // dd($request->all());
         DB::beginTransaction();
         try {
             $data = new Sesiones;
             $data->tema = $request->tema;
             $data->fecha = $fechaFormat;
+            if ($semana !== null) {
+                $data->semana = $semana;
+            }
             $data->carga_academicas_id = $carga->id;
             $data->periodos_id = $periodo->id;
             $data->save();
@@ -499,11 +505,15 @@ class CursosController extends Controller
 
         $date = new \DateTime($request->fecha);
         $fechaFormat = $date->format('Y-m-d');
+        $semana = $periodo->esIntensivoVirtual() ? \App\Services\CalendarioIntensivo::semana($date) : null;
         // dd($request->all());
         DB::beginTransaction();
         try {
             $sesion->tema = $request->tema;
             $sesion->fecha = $fechaFormat;
+            if ($semana !== null) {
+                $sesion->semana = $semana;
+            }
             $sesion->carga_academicas_id = $carga->id;
             $sesion->periodos_id = $periodo->id;
             $sesion->save();

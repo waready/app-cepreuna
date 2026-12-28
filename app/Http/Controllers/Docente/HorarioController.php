@@ -23,15 +23,21 @@ class HorarioController extends Controller
         return Inertia::render('Docente/Horario');
     }
 
-    protected function diasSemana(): array
+    protected function diasSemana(bool $intensivo = false): array
     {
-        return [
+        $dias = [
             ["id" => '1', "nombre" => "Lu"],
             ["id" => '2', "nombre" => "Ma"],
             ["id" => '3', "nombre" => "Mi"],
             ["id" => '4', "nombre" => "Ju"],
             ["id" => '5', "nombre" => "Vi"],
         ];
+
+        if ($intensivo) {
+            $dias[] = ["id" => '6', "nombre" => "Sá"];
+        }
+
+        return $dias;
     }
 
     protected function construirTurnoHorario($turno, array $dias, array $plantillasPorTurno, array $horariosPorClave)
@@ -73,7 +79,7 @@ class HorarioController extends Controller
         }
 
         $turnos = Turno::select("id", "denominacion")->get();
-        $dias = $this->diasSemana();
+        $dias = $this->diasSemana($periodo->esIntensivoVirtual());
 
         $plantillas = PlantillaHorario::select(
             "id",

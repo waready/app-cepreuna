@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\AuxiliarGrupo;
 use Auth;
 use App\Models\Matricula;
+use App\Models\Periodo;
 use App\Models\Turno;
 use App\Models\PlantillaHorario;
 use DB;
@@ -24,15 +25,21 @@ class HorarioController extends Controller
         return Inertia::render('Estudiante/Horario');
     }
 
-    protected function diasSemana(): array
+    protected function diasSemana(bool $intensivo = false): array
     {
-        return [
+        $dias = [
             ["id" => '1', "nombre" => "Lu"],
             ["id" => '2', "nombre" => "Ma"],
             ["id" => '3', "nombre" => "Mi"],
             ["id" => '4', "nombre" => "Ju"],
             ["id" => '5', "nombre" => "Vi"],
         ];
+
+        if ($intensivo) {
+            $dias[] = ["id" => '6', "nombre" => "Sá"];
+        }
+
+        return $dias;
     }
 
     /**
@@ -90,12 +97,13 @@ class HorarioController extends Controller
     {
         // dd(Auth::user()->docentes_id);
         $estudiante = Auth::user()->id;
+        $periodo = Periodo::actual();
         $matricula = Matricula::select("matriculas.*", "g.denominacion as grupo", "a.denominacion as area")
             ->join("grupo_aulas as ga", "ga.id", "matriculas.grupo_aulas_id")
             ->join("grupos as g", "g.id", "ga.grupos_id")
             ->join("areas as a", "a.id", "ga.areas_id")
             ->delEstudiante($estudiante)
-            ->delPeriodoActual()
+            ->delPeriodoActual(optional($periodo)->id)
             ->orderByDesc("matriculas.id")
             ->first();
 
@@ -111,7 +119,7 @@ class HorarioController extends Controller
         $response["grupo"] = $matricula->grupo;
         $response["area"] = $matricula->area;
         $horario = [];
-        $dias = $this->diasSemana();
+        $dias = $this->diasSemana($periodo && $periodo->esIntensivoVirtual());
 
         $auxiliarGrupo = AuxiliarGrupo::with('auxiliar.user')
             ->where('grupo_aulas_id', $matricula->grupo_aulas_id)

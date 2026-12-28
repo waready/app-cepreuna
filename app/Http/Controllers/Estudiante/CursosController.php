@@ -391,6 +391,7 @@ class CursosController extends Controller
                 ->select('semana', 'path', 'id', 'curricula_detalles_id')
                 ->where('tipo', '2')
                 ->where('periodos_id', $periodo->id)
+                ->when($periodo->esIntensivoVirtual(), fn ($q) => $q->whereBetween('semana', [1, \App\Services\CalendarioIntensivo::SEMANAS]))
                 ->whereIn('curricula_detalles_id', $curriculaDetalles->pluck('id')->all())
                 ->orderBy('semana')
                 ->get()
@@ -429,6 +430,7 @@ class CursosController extends Controller
             ->where('cu.semana', $request->semana)
             ->where('cu.tipo', '2')
             ->where('cu.periodos_id', $periodo->id)
+            ->when($periodo->esIntensivoVirtual(), fn ($q) => $q->whereBetween('cu.semana', [1, \App\Services\CalendarioIntensivo::SEMANAS]))
             ->where('cd.cursos_id', $request->curso)
             ->where('cd.curriculas_id', $matricula->curriculas_id)
             ->first();

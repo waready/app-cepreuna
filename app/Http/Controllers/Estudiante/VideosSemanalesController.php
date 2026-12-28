@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Estudiante;
 
 use Inertia\Inertia;
 use App\Models\Matricula;
+use App\Models\Periodo;
 use App\Http\Controllers\Controller;
 use Illuminate\Support\Facades\Auth;
 
@@ -26,6 +27,9 @@ class VideosSemanalesController extends Controller
 
     private function render(string $modulo)
     {
+        if (optional(Periodo::actual())->esIntensivoVirtual()) {
+            $modulo = 'intensivo2027.'.$modulo;
+        }
         $total = $this->totalSemanas($modulo);
 
         return Inertia::render('Estudiante/VideosSemanales', [

@@ -7,17 +7,19 @@
                     <h5 class="font-semibold">Pagos</h5>
                 </div>
             </div>
-            <template v-if="!isDesktop()">
+            <Message v-if="!datos.cronograma" severity="warn" :closable="false">{{ datos.message }}</Message>
+            <template v-else-if="!isDesktop()">
                 <!-- vistas del menu inferior -->
                 <div :class="menuTabs[0].isActive == false ? 'hidden' : 'grid'">
                     <div class="col-12">
                         <div class="grid">
                             <div class="col-12 text-center pb-0">
-                                <span class="text-base font-bold">Deuda Actual </span>
-                                <span class="text-base font-bold">(Cuota N° {{ datos.cronograma.nro_cuota }})</span>
+                                <span class="text-base font-bold">{{ datos.intensivo ? "Deuda exigible" : "Deuda Actual" }} </span>
+                                <span v-if="!datos.intensivo" class="text-base font-bold">(Cuota N° {{ datos.cronograma.nro_cuota }})</span>
                             </div>
                             <div class="col-12 text-center pt-0">
-                                <em class="text-sm">del {{ datos.cronograma.inicio }} al {{ datos.cronograma.fin }}</em>
+                                <em v-if="datos.intensivo" class="text-sm">Intensivo Virtual 2027</em>
+                                <em v-else class="text-sm">del {{ datos.cronograma.inicio }} al {{ datos.cronograma.fin }}</em>
                             </div>
                             <div class="col-12 py-7 text-center">
                                 <div class="debt-summary">
@@ -69,7 +71,10 @@
                                             </thead>
                                             <tbody class="p-datatable-tbody" role="rowgroup">
                                                 <tr v-for="(tarifa, i) in datos.tarifario" :key="i" role="row" draggable="false">
-                                                    <td role="cell">{{ tarifa.nro_cuota == 0 ? "Ins." : tarifa.nro_cuota }}</td>
+                                                    <td role="cell">
+                                                        {{ tarifa.nro_cuota == 0 ? "Ins." : tarifa.nro_cuota }}
+                                                        <small v-if="tarifa.vence" class="block">Vence {{ tarifa.vence }}</small>
+                                                    </td>
                                                     <td role="cell">S/ {{ tarifa.monto }}</td>
                                                     <td role="cell">S/ {{ tarifa.pagado }}</td>
                                                     <td role="cell">S/ {{ tarifa.mora }}</td>
@@ -193,11 +198,12 @@
                     <div class="col-6">
                         <div class="grid">
                             <div class="col-12 text-center pb-0">
-                                <span class="text-base font-bold">Deuda Actual </span>
-                                <span class="text-base font-bold">(Cuota N° {{ datos.cronograma.nro_cuota }})</span>
+                                <span class="text-base font-bold">{{ datos.intensivo ? "Deuda exigible" : "Deuda Actual" }} </span>
+                                <span v-if="!datos.intensivo" class="text-base font-bold">(Cuota N° {{ datos.cronograma.nro_cuota }})</span>
                             </div>
                             <div class="col-12 text-center pt-0">
-                                <em class="text-sm">del {{ datos.cronograma.inicio }} al {{ datos.cronograma.fin }}</em>
+                                <em v-if="datos.intensivo" class="text-sm">Intensivo Virtual 2027</em>
+                                <em v-else class="text-sm">del {{ datos.cronograma.inicio }} al {{ datos.cronograma.fin }}</em>
                             </div>
                             <div class="col-12 py-7 text-center">
                                 <div class="debt-summary">
@@ -249,7 +255,10 @@
                                             </thead>
                                             <tbody class="p-datatable-tbody" role="rowgroup">
                                                 <tr v-for="(tarifa, i) in datos.tarifario" :key="i" role="row" draggable="false">
-                                                    <td role="cell">{{ tarifa.nro_cuota == 0 ? "Ins." : tarifa.nro_cuota }}</td>
+                                                    <td role="cell">
+                                                        {{ tarifa.nro_cuota == 0 ? "Ins." : tarifa.nro_cuota }}
+                                                        <small v-if="tarifa.vence" class="block">Vence {{ tarifa.vence }}</small>
+                                                    </td>
                                                     <td role="cell">S/ {{ tarifa.monto }}</td>
                                                     <td role="cell">S/ {{ tarifa.pagado }}</td>
                                                     <td role="cell">S/ {{ tarifa.mora }}</td>
@@ -422,7 +431,7 @@
                 </div>
             </template>
         </div>
-        <template v-if="!isDesktop()">
+        <template v-if="datos.cronograma && !isDesktop()">
             <!-- menu inferior -->
             <div class="menu-footer">
                 <span class="p-fluid flex flex-row">

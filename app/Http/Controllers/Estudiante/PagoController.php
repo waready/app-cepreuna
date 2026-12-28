@@ -14,6 +14,7 @@ use App\Models\Tarifa;
 use App\Models\TarifaEstudiante;
 use App\Models\Estudiante;
 use App\Services\PagoArchivosApi;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Crypt;
@@ -90,14 +91,16 @@ class PagoController extends Controller
 
     protected function tarifarioPeriodoActual($idEstudiante, Periodo $periodo, Inscripciones $inscripcion)
     {
+        $cuotas = $periodo->numerosCuota();
         $tarifarioGuardado = TarifaEstudiante::where([
             ['estudiantes_id', $idEstudiante],
             ['periodos_id', $periodo->id]
         ])
+            ->whereIn('nro_cuota', $cuotas)
             ->orderBy('nro_cuota', 'asc')
             ->get();
 
-        if ($tarifarioGuardado->count() === 5) {
+        if ($tarifarioGuardado->pluck('nro_cuota')->map(function ($cuota) { return (int) $cuota; })->all() === $cuotas) {
             return $tarifarioGuardado;
         }
 
@@ -131,8 +134,9 @@ class PagoController extends Controller
 
         $tarifario = collect();
 
-        for ($nroCuota = 0; $nroCuota <= 4; $nroCuota++) {
-            $monto = (float) ($nroCuota === 0 ? $tarifaInscripcion->importe : $tarifaMensual->importe);
+        foreach ($cuotas as $nroCuota) {
+            $base = $nroCuota === 0 ? $tarifaInscripcion : $tarifaMensual;
+            $monto = (float) ($base->importe ?? $base->monto);
 
             $tarifario->push((object) [
                 'periodos_id' => $periodo->id,
@@ -163,6 +167,9 @@ class PagoController extends Controller
         $movimientos = DB::table('inscripcion_pagos as ip')
             ->leftJoin('pagos as p', 'p.id', '=', 'ip.pagos_id')
             ->where('ip.inscripciones_id', $inscripcion->id)
+            ->when($periodo->esIntensivoVirtual(), function ($query) use ($periodo) {
+                $query->where('ip.periodos_id', $periodo->id)->where('ip.estado', '1');
+            })
             ->orderByRaw('COALESCE(p.fecha, DATE(ip.created_at))')
             ->orderBy('ip.id')
             ->get([
@@ -310,6 +317,38 @@ class PagoController extends Controller
             && strtotime($fechaPago) > strtotime($fechaFin);
     }
 
+    protected function cronogramaPeriodo(Periodo $periodo)
+    {
+        $query = CronogramaPago::where('periodos_id', $periodo->id);
+        if (! $periodo->esIntensivoVirtual()) {
+            return collect([$query->where('estado', '1')->first()])->filter();
+        }
+
+        return $query->whereIn('nro_cuota', $periodo->numerosCuota())->orderBy('nro_cuota')->get();
+    }
+
+    protected function cuotaExigible(Periodo $periodo, $cronograma): ?object
+    {
+        if (! $periodo->esIntensivoVirtual()) {
+            return $cronograma->first();
+        }
+
+        if ($cronograma->pluck('nro_cuota')->map(function ($cuota) { return (int) $cuota; })->all() !== $periodo->numerosCuota()
+            || $cronograma->contains(function ($cuota) { return empty($cuota->fin); })) {
+            return null;
+        }
+
+        $hoy = now('America/Lima')->toDateString();
+
+        return $cronograma->last(function ($cuota) use ($hoy) {
+            return (int) $cuota->nro_cuota === 0 || substr((string) $cuota->fin, 0, 10) <= $hoy;
+        });
+    }
+
+    private function fechaMostrada(?string $fecha): ?string
+    {
+        return $fecha ? Carbon::parse($fecha)->format('d/m/Y') : null;
+    }
 
     public function index()
     {
@@ -324,23 +363,19 @@ class PagoController extends Controller
 
         // $estudiante = $inscripcion->estudiante()->with('colegio')->first();
         // $response['total_pagado'] = InscripcionPago::where([['inscripciones_id', $inscripcion->id], ['concepto_pagos_id', '!=', '3']])->sum('monto');
-        $response['cronograma'] = CronogramaPago::select(
-            "nro_cuota",
-            DB::raw("DATE_FORMAT(inicio,'%d/%m/%Y') as inicio"),
-            DB::raw("DATE_FORMAT(fin,'%d/%m/%Y') as fin")
-        )
-            ->where([
-                ['estado', '1'],
-                ['periodos_id', $periodo->id]
-            ])
-            ->first();
-
-        if (! $response['cronograma']) {
+        $cronograma = $this->cronogramaPeriodo($periodo);
+        $exigible = $this->cuotaExigible($periodo, $cronograma);
+        if (! $exigible) {
             $response = $this->respuestaPagoVacia();
             $response['message'] = $this->mensajeCronogramaActivo();
 
             return Inertia::render('Estudiante/Pago', ["data" => $response]);
         }
+        $response['cronograma'] = [
+            'nro_cuota' => (int) $exigible->nro_cuota,
+            'inicio' => $this->fechaMostrada($exigible->inicio),
+            'fin' => $this->fechaMostrada($exigible->fin),
+        ];
 
         $descuento = '0';
         switch ($inscripcion->tipo_estudiante) {
@@ -364,8 +399,14 @@ class PagoController extends Controller
                 break;
         }
         $tarifario = $this->tarifarioPeriodoActual($idEstudiante, $periodo, $inscripcion);
-        $tarifaEstudiante = $tarifario->filter(function ($tarifa) use ($response) {
-            return (int) $tarifa->nro_cuota <= (int) $response['cronograma']->nro_cuota;
+        if ($periodo->esIntensivoVirtual() && $tarifario->isEmpty()) {
+            $response = $this->respuestaPagoVacia();
+            $response['message'] = 'El tarifario de este ciclo no esta disponible. Consulte con Tesoreria antes de pagar.';
+
+            return Inertia::render('Estudiante/Pago', ["data" => $response]);
+        }
+        $tarifaEstudiante = $tarifario->filter(function ($tarifa) use ($exigible) {
+            return (int) $tarifa->nro_cuota <= (int) $exigible->nro_cuota;
         });
         $deuda = 0;
         foreach ($tarifaEstudiante as $key => $value) {
@@ -383,7 +424,7 @@ class PagoController extends Controller
                     ["nro_cuota", $value->nro_cuota]
                 ])->first();
 
-                if (! $crono || date('Y-m-d') <= date("Y-m-d", strtotime($crono->fin))) {
+                if (! $crono || ! $this->pagoFueraDeFecha(now('America/Lima')->toDateString(), $crono->fin)) {
                     $deuda += $pendiente;
                 } else {
                     $deuda += $pendiente + max(0, 30 - (float) $value->mora);
@@ -395,6 +436,19 @@ class PagoController extends Controller
         $response['vouchers'] = $this->getVouchersPago();
         $response['tarifario'] = $tarifario;
         $response['url'] = config('app.external_image_url');
+        $response['intensivo'] = $periodo->esIntensivoVirtual();
+        if ($response['intensivo']) {
+            $vencimientos = $cronograma->pluck('fin', 'nro_cuota');
+            $response['tarifario'] = $tarifario->map(function ($tarifa) use ($vencimientos) {
+                return [
+                    'nro_cuota' => (int) $tarifa->nro_cuota,
+                    'monto' => $tarifa->monto,
+                    'pagado' => $tarifa->pagado,
+                    'mora' => $tarifa->mora,
+                    'vence' => $this->fechaMostrada($vencimientos->get($tarifa->nro_cuota)),
+                ];
+            });
+        }
         $estudiante = Estudiante::where('estudiantes.id', $idEstudiante)->first();
 
         $puntajesPath = public_path('data_puntaje.json');
@@ -434,13 +488,11 @@ class PagoController extends Controller
             ];
         }
 
-        $response['total_pagado'] = InscripcionPago::where([['inscripciones_id', $inscripcion->id], ['concepto_pagos_id', '!=', '3']])->sum('monto');
-        $response['cronograma'] = CronogramaPago::select('nro_cuota')
-            ->where([
-                ['estado', '1'],
-                ['periodos_id', $periodo->id]
-            ])
-            ->first();
+        $response['total_pagado'] = InscripcionPago::where([['inscripciones_id', $inscripcion->id], ['concepto_pagos_id', '!=', '3']])
+            ->when($periodo->esIntensivoVirtual(), function ($query) use ($periodo) {
+                $query->where('periodos_id', $periodo->id)->where('estado', '1');
+            })->sum('monto');
+        $response['cronograma'] = $this->cuotaExigible($periodo, $this->cronogramaPeriodo($periodo));
 
         if (! $response['cronograma']) {
             return [
