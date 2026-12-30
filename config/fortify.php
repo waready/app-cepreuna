@@ -132,7 +132,11 @@ return [
     */
 
     'features' => [
-        Features::registration(),
+        // Registro publico CERRADO (30/12/2026): /register dejaba a cualquiera de
+        // internet crear filas en `users`, la misma tabla del personal que usa el
+        // panel v2. Aparecieron cuentas ajenas sin rol (ids 288-290). Los usuarios
+        // los crea el administrador desde el panel; no vuelvas a activarlo.
+        // Features::registration(),
         Features::resetPasswords(),
         // Features::emailVerification(),
         Features::updateProfileInformation(),
